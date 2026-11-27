@@ -185,10 +185,10 @@ async function assertPrimaryCookieAllowsOverloadFix(record) {
 
     const result = await evaluateGetlinkCookie(primaryCookie.cookieRaw);
     const maxStreams = String(result && result.summary && result.summary.maxStreams || '').trim();
-    if (maxStreams !== '2') return;
+    if (maxStreams !== '1' && maxStreams !== '2') return;
 
-    const error = new Error('Tai khoan 2 thiet bi khong the su dung sua loi qua tai.');
-    error.code = 'PRIMARY_MAX_STREAMS_TWO';
+    const error = new Error(`Tai khoan ${maxStreams} thiet bi khong the su dung sua loi qua tai.`);
+    error.code = maxStreams === '1' ? 'PRIMARY_MAX_STREAMS_ONE' : 'PRIMARY_MAX_STREAMS_TWO';
     error.httpStatus = 403;
     throw error;
 }

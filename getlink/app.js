@@ -3332,8 +3332,8 @@ function shouldShowOverloadFix() {
         && !runtimeShareSheetAutomationDisabled;
 }
 
-function isOverloadFixBlockedForTwoStreams() {
-    return runtimeMaxStreams === '2';
+function isOverloadFixBlockedByMaxStreams() {
+    return runtimeMaxStreams === '1' || runtimeMaxStreams === '2';
 }
 
 function updateOverloadFixVisibility() {
@@ -3342,11 +3342,11 @@ function updateOverloadFixVisibility() {
     const visible = shouldShowOverloadFix();
     if (button) {
         const enabled = visible && isFixModeEnabled('overload');
-        const blockedForTwoStreams = isOverloadFixBlockedForTwoStreams();
+        const blockedByMaxStreams = isOverloadFixBlockedByMaxStreams();
         button.classList.toggle('hidden', !enabled);
-        button.disabled = !enabled || overloadFixBusy || blockedForTwoStreams;
-        button.title = blockedForTwoStreams
-            ? 'Tài khoản 2 thiết bị không thể sử dụng sửa lỗi quá tải.'
+        button.disabled = !enabled || overloadFixBusy || blockedByMaxStreams;
+        button.title = blockedByMaxStreams
+            ? `Tài khoản ${runtimeMaxStreams} thiết bị không thể sử dụng sửa lỗi quá tải.`
             : '';
         button.setAttribute('aria-disabled', String(button.disabled));
     }
