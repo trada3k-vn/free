@@ -406,7 +406,7 @@ function setRuntimeMaxStreams(value = '') {
 }
 
 function shouldShowUpgradeNotice() {
-    return canShowPromotionalPopups() && runtimeMaxStreams === '2';
+    return canShowPromotionalPopups() && (runtimeMaxStreams === '1' || runtimeMaxStreams === '2');
 }
 
 function refreshUpgradeNoticeButton() {
@@ -1787,6 +1787,7 @@ function renderCookieCheckCardsTo(contentId, results = [], slotConfigs = SHARE_C
             const maxStreamsValue = String(summary.max_streams || '-').trim() || '-';
             const countryValue = String(summary.country || '-').trim() || '-';
             const profilesValue = String(summary.profiles || '-').trim() || '-';
+            const emailValue = String(item.accountInfo?.email || '').replace(/\\x40/g, '@').trim() || 'N/A';
             return `
                 <article class="cookie-check-card ${item.ok ? 'good' : 'bad'}">
                     <h4>${escapeHtml(label)} - ${escapeHtml(statusText)}</h4>
@@ -1810,6 +1811,10 @@ function renderCookieCheckCardsTo(contentId, results = [], slotConfigs = SHARE_C
                         <div class="cookie-check-field">
                             <span class="cookie-check-label">Profiles</span>
                             <span class="cookie-check-value">${escapeHtml(profilesValue)}</span>
+                        </div>
+                        <div class="cookie-check-field">
+                            <span class="cookie-check-label">Email</span>
+                            <span class="cookie-check-value">${escapeHtml(emailValue)}</span>
                         </div>
                     </div>
                     <p class="cookie-check-note">${escapeHtml(errorText || (item.ok ? 'Tài khoản dùng được.' : 'Tài khoản không dùng được.'))}</p>
