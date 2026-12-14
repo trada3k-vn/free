@@ -286,6 +286,10 @@ let sheetCheckPageHiding = false;
 let toastTimer = null;
 let toastNode = null;
 let pendingSheetDecrementFallbackProceed = null;
+const ADMIN_UNLOCK_CLICK_TARGET = 10;
+const ADMIN_UNLOCK_CLICK_MAX_GAP_MS = 1000;
+let adminUnlockClickCount = 0;
+let adminUnlockLastClickAt = 0;
 const checkedCookieEmailCache = new Map();
 const SHARE_COOKIE_SLOTS = [
     { key: 'primary', label: 'Tài khoản chính', viewInputId: 'currentShareCookiePrimaryDisplay', viewStateId: 'currentShareCookiePrimaryState', viewCheckBtnId: 'viewCheckPrimaryCookieBtn', viewUseBtnId: 'viewUsePrimaryCookieBtn', viewDecrementBtnId: 'viewDecrementPrimaryCookieBtn' },
@@ -6200,7 +6204,36 @@ function closeAdminModal() {
     modal.setAttribute('aria-hidden', 'true');
 }
 
+function isAdminModalOpen() {
+    const modal = el('nfAdminModal');
+    return !!(modal && !modal.classList.contains('hidden'));
+}
+
+function handleAdminUnlockPageClick(event) {
+    if (isAdminModalOpen()) {
+        adminUnlockClickCount = 0;
+        adminUnlockLastClickAt = 0;
+        return;
+    }
+    const target = event && event.target;
+    if (target instanceof HTMLElement && target.closest('#nfAdminModal')) return;
+
+    const now = Date.now();
+    if (!adminUnlockLastClickAt || now - adminUnlockLastClickAt > ADMIN_UNLOCK_CLICK_MAX_GAP_MS) {
+        adminUnlockClickCount = 0;
+    }
+    adminUnlockClickCount += 1;
+    adminUnlockLastClickAt = now;
+
+    if (adminUnlockClickCount >= ADMIN_UNLOCK_CLICK_TARGET) {
+        adminUnlockClickCount = 0;
+        adminUnlockLastClickAt = 0;
+        openAdminModal();
+    }
+}
+
 function bindEvents() {
+    document.addEventListener('click', handleAdminUnlockPageClick);
     const adminTabButtons = Array.from(document.querySelectorAll('[data-admin-tab]'));
     adminTabButtons.forEach((button) => {
         button.addEventListener('click', () => {
