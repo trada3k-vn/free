@@ -260,6 +260,7 @@ const SHEET_NAME = 'Sheet1';
         previousValue: '',
         newValue: '',
         alreadyZero: false,
+        cleared: false,
         skippedReason: ''
       };
     }
@@ -284,6 +285,7 @@ const SHEET_NAME = 'Sheet1';
         previousValue: '',
         newValue: '',
         alreadyZero: false,
+        cleared: false,
         skippedReason: ''
       };
     }
@@ -307,7 +309,24 @@ const SHEET_NAME = 'Sheet1';
         previousValue: rawText,
         newValue: rawText,
         alreadyZero: false,
+        cleared: false,
         skippedReason: 'non_numeric_mark'
+      };
+    }
+
+    if (numericMark === 1) {
+      sheet.getRange(matchedRowNumber, MARK_COLUMN_NUMBER).clearContent();
+      return {
+        email: targetEmail,
+        matchedCount: 1,
+        updatedCount: 1,
+        unchangedCount: 0,
+        rowNumber: matchedRowNumber,
+        previousValue: '1',
+        newValue: '',
+        alreadyZero: false,
+        cleared: true,
+        skippedReason: ''
       };
     }
 
@@ -326,6 +345,7 @@ const SHEET_NAME = 'Sheet1';
       previousValue: String(numericMark),
       newValue: String(nextMark),
       alreadyZero,
+      cleared: false,
       skippedReason: ''
     };
   }

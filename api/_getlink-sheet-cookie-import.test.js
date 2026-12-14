@@ -110,6 +110,7 @@ test('normalizeDecrementByEmailResponse normalizes Apps Script decrement payload
         previousValue: 3,
         newValue: 2,
         alreadyZero: false,
+        cleared: false,
         skippedReason: ''
     }), {
         email: 'user@example.com',
@@ -120,6 +121,29 @@ test('normalizeDecrementByEmailResponse normalizes Apps Script decrement payload
         previousValue: '3',
         newValue: '2',
         alreadyZero: false,
+        cleared: false,
+        skippedReason: ''
+    });
+
+    assert.deepEqual(normalizeDecrementByEmailResponse({
+        matchedCount: 1,
+        updatedCount: 1,
+        unchangedCount: 0,
+        rowNumber: 9,
+        previousValue: 1,
+        newValue: '',
+        alreadyZero: false,
+        cleared: true
+    }, 'one@example.com'), {
+        email: 'one@example.com',
+        matchedCount: 1,
+        updatedCount: 1,
+        unchangedCount: 0,
+        rowNumber: 9,
+        previousValue: '1',
+        newValue: '',
+        alreadyZero: false,
+        cleared: true,
         skippedReason: ''
     });
 
@@ -140,6 +164,7 @@ test('normalizeDecrementByEmailResponse normalizes Apps Script decrement payload
         previousValue: '0',
         newValue: '0',
         alreadyZero: true,
+        cleared: false,
         skippedReason: ''
     });
 });

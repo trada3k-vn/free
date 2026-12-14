@@ -6118,7 +6118,9 @@ async function decrementSheetByCookieSlot(slotKey, slotConfigs, options = {}) {
             return false;
         }
 
-        const msg = data.alreadyZero
+        const msg = data.cleared
+            ? `Đã xoá trống cột B cho ${email} (dòng ${data.rowNumber}: 1 → trống). Đang nhập cookie mới...`
+            : data.alreadyZero
             ? `Email ${email} (dòng ${data.rowNumber}) cột B đang là 0 nên giữ nguyên 0. Đang nhập cookie mới...`
             : `Đã -1 cột B cho ${email} (dòng ${data.rowNumber}: ${data.previousValue} → ${data.newValue}). Đang nhập cookie mới...`;
         setInfoState(msg, 'success');

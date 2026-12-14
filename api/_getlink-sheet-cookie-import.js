@@ -174,6 +174,7 @@ function normalizeDecrementByEmailResponse(response = {}, fallbackEmail = '') {
         previousValue: String(response && response.previousValue !== undefined && response.previousValue !== null ? response.previousValue : '').trim(),
         newValue: String(response && response.newValue !== undefined && response.newValue !== null ? response.newValue : '').trim(),
         alreadyZero: response && response.alreadyZero === true,
+        cleared: response && response.cleared === true,
         skippedReason: String(response && response.skippedReason ? response.skippedReason : '').trim()
     };
 }
