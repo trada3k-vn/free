@@ -5906,31 +5906,31 @@
             titleEl.textContent = title;
             messageEl.className = alertDisplayMode === 'toast'
                 ? (isDesktopProminent
-                    ? 'mt-1.5 pr-2 text-[1rem] font-bold leading-6 text-slate-700 whitespace-pre-line'
+                    ? 'mt-1 pr-2 text-[13.5px] font-medium leading-5 text-slate-600 whitespace-pre-line'
                     : 'mt-1 pr-8 text-sm font-medium leading-5 text-slate-600 whitespace-pre-line')
                 : 'mb-5 text-[16px] font-medium leading-7 text-slate-500 whitespace-pre-line';
             titleEl.className = alertDisplayMode === 'toast'
                 ? (isDesktopProminent
-                    ? 'pr-2 text-[1.08rem] font-black tracking-tight text-slate-950'
+                    ? 'pr-2 text-sm font-bold tracking-tight text-slate-900'
                     : 'pr-8 text-sm font-black tracking-tight text-slate-900')
                 : 'mb-2 text-[1.45rem] font-black tracking-tight text-slate-900 sm:text-[1.55rem]';
             modal.className = alertDisplayMode === 'toast'
                 ? (isDesktopProminent
-                    ? 'fixed inset-0 z-[120] flex items-start justify-center bg-transparent px-4 pt-8 pointer-events-none'
+                    ? 'fixed inset-0 z-[120] flex items-start justify-center bg-transparent px-4 pt-6 pointer-events-none'
                     : 'fixed inset-0 z-[120] flex items-end justify-center bg-transparent p-3 sm:p-4 pointer-events-none')
                 : 'fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/58 backdrop-blur-md p-3 sm:p-4 fade-in';
 
             if (dialogEl) {
                 dialogEl.className = alertDisplayMode === 'toast'
                     ? (isDesktopProminent
-                        ? 'toast-shake-in pointer-events-auto relative w-full max-w-[29rem] overflow-hidden rounded-[1.35rem] border-2 border-amber-300 bg-[linear-gradient(135deg,rgba(255,251,235,0.98)_0%,rgba(255,255,255,0.98)_50%,rgba(255,237,213,0.96)_100%)] shadow-[0_24px_70px_rgba(245,158,11,0.32),0_10px_30px_rgba(15,23,42,0.16)] ring-1 ring-amber-200/90'
+                        ? 'toast-shake-in pointer-events-auto relative w-full max-w-[27rem] overflow-hidden rounded-xl border border-slate-200 border-l-4 bg-white shadow-[0_14px_34px_rgba(15,23,42,0.12)]'
                         : 'toast-shake-in pointer-events-auto relative w-full max-w-[21rem] overflow-hidden rounded-[1rem] border-2 border-slate-300/95 bg-white shadow-[0_16px_36px_rgba(15,23,42,0.16)] ring-1 ring-slate-300/70')
                     : 'w-full max-w-[24rem] overflow-hidden rounded-[1.6rem] border border-white/65 bg-[linear-gradient(160deg,rgba(255,255,255,0.98)_0%,rgba(248,250,252,0.97)_52%,rgba(240,253,250,0.96)_100%)] shadow-[0_22px_56px_rgba(15,23,42,0.18)] relative';
             }
             if (dialogBodyEl) {
                 dialogBodyEl.className = alertDisplayMode === 'toast'
                     ? (isDesktopProminent
-                        ? 'relative px-5 py-4 pl-[5.25rem] pr-14 text-left'
+                        ? 'relative py-3.5 pl-16 pr-11 text-left'
                         : 'px-4 py-3 text-left')
                     : 'px-5 pb-5 pt-6 text-center sm:px-6 sm:pb-6 sm:pt-7';
             }
@@ -5964,14 +5964,14 @@
                 iconDiv.classList.remove('hidden');
                 iconDiv.className = alertDisplayMode === 'toast'
                     ? (isDesktopProminent
-                        ? 'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_10px_24px_rgba(245,158,11,0.2)]'
+                        ? 'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'
                         : 'flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl')
                     : 'flex h-11 w-11 items-center justify-center rounded-[1rem]';
             }
             if (iconWrapEl) {
                 if (alertDisplayMode === 'toast') {
                     iconWrapEl.className = isDesktopProminent
-                        ? 'absolute left-5 top-1/2 flex h-14 w-14 -translate-y-1/2 items-center justify-center rounded-[1.15rem] bg-white/80 shadow-[0_14px_32px_rgba(245,158,11,0.2)] ring-1 ring-amber-200/90'
+                        ? 'absolute left-4 top-4 flex items-center justify-center'
                         : 'hidden';
                 } else {
                     iconWrapEl.classList.remove('hidden');
@@ -5980,7 +5980,7 @@
             }
             if (closeBtn) {
                 closeBtn.className = isDesktopProminent
-                    ? 'absolute right-4 top-4 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-slate-500 shadow-sm ring-1 ring-amber-200 transition-all hover:-translate-y-0.5 hover:bg-white hover:text-amber-700'
+                    ? 'absolute right-2.5 top-2.5 z-10 inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700'
                     : 'absolute right-3.5 top-3.5 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/85 text-slate-400 shadow-sm ring-1 ring-black/5 transition-all hover:-translate-y-0.5 hover:bg-white hover:text-slate-600';
             }
 
@@ -6013,34 +6013,50 @@
 
             if (type === 'success') {
                 if (alertDisplayMode === 'toast' && dialogEl) {
-                    dialogEl.classList.remove('border-slate-300/95', 'ring-slate-300/70');
-                    dialogEl.classList.add('border-emerald-300', 'ring-emerald-200');
+                    if (isDesktopProminent) {
+                        dialogEl.classList.add('border-l-emerald-500');
+                    } else {
+                        dialogEl.classList.remove('border-slate-300/95', 'ring-slate-300/70');
+                        dialogEl.classList.add('border-emerald-300', 'ring-emerald-200');
+                    }
                 }
-                iconDiv.classList.add('bg-emerald-100', 'text-emerald-600');
-                iconDiv.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>';
+                iconDiv.classList.add(isDesktopProminent ? 'bg-emerald-50' : 'bg-emerald-100', 'text-emerald-600');
+                iconDiv.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>';
             } else if (type === 'error') {
                 if (alertDisplayMode === 'toast' && dialogEl) {
-                    dialogEl.classList.remove('border-slate-300/95', 'ring-slate-300/70');
-                    dialogEl.classList.add('border-rose-300', 'ring-rose-200');
+                    if (isDesktopProminent) {
+                        dialogEl.classList.add('border-l-rose-500');
+                    } else {
+                        dialogEl.classList.remove('border-slate-300/95', 'ring-slate-300/70');
+                        dialogEl.classList.add('border-rose-300', 'ring-rose-200');
+                    }
                 }
-                iconDiv.classList.add('bg-rose-100', 'text-rose-600');
-                iconDiv.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>';
+                iconDiv.classList.add(isDesktopProminent ? 'bg-rose-50' : 'bg-rose-100', 'text-rose-600');
+                iconDiv.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>';
             } else if (type === 'warning') {
                 if (alertDisplayMode === 'toast' && dialogEl) {
-                    dialogEl.classList.remove('border-slate-300/95', 'ring-slate-300/70');
-                    dialogEl.classList.add('border-amber-300', 'ring-amber-200');
+                    if (isDesktopProminent) {
+                        dialogEl.classList.add('border-l-amber-500');
+                    } else {
+                        dialogEl.classList.remove('border-slate-300/95', 'ring-slate-300/70');
+                        dialogEl.classList.add('border-amber-300', 'ring-amber-200');
+                    }
                 }
-                iconDiv.classList.add('bg-amber-100', usesSadWarning ? 'text-rose-500' : 'text-amber-600');
+                iconDiv.classList.add(isDesktopProminent ? 'bg-amber-50' : 'bg-amber-100', usesSadWarning ? 'text-rose-500' : 'text-amber-600');
                 iconDiv.innerHTML = usesSadWarning
-                    ? '<svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9.75 9.75h.01M14.25 9.75h.01M8.5 15.5c1.1-1.15 2.27-1.72 3.5-1.72s2.4.57 3.5 1.72M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>'
-                    : '<svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>';
+                    ? '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9.75 9.75h.01M14.25 9.75h.01M8.5 15.5c1.1-1.15 2.27-1.72 3.5-1.72s2.4.57 3.5 1.72M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>'
+                    : '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>';
             } else {
                 if (alertDisplayMode === 'toast' && dialogEl) {
-                    dialogEl.classList.remove('border-slate-300/95', 'ring-slate-300/70');
-                    dialogEl.classList.add('border-sky-300', 'ring-sky-200');
+                    if (isDesktopProminent) {
+                        dialogEl.classList.add('border-l-sky-500');
+                    } else {
+                        dialogEl.classList.remove('border-slate-300/95', 'ring-slate-300/70');
+                        dialogEl.classList.add('border-sky-300', 'ring-sky-200');
+                    }
                 }
-                iconDiv.classList.add('bg-sky-100', 'text-sky-600');
-                iconDiv.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>';
+                iconDiv.classList.add(isDesktopProminent ? 'bg-sky-50' : 'bg-sky-100', 'text-sky-600');
+                iconDiv.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>';
             }
             if (options && options.hideIcon) {
                 iconDiv.classList.add('hidden');
