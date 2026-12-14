@@ -7881,13 +7881,14 @@
         }
 
         let isHomePageTransitioning = false;
+        let isExecutingPageTransitionRender = false;
 
         function runWithPageTransition(renderFn, options = {}) {
             if (typeof renderFn !== 'function') return;
             const immediate = options && options.immediate === true;
             const overlay = document.getElementById('homePageTransitionOverlay');
 
-            if (immediate || !overlay) {
+            if (immediate || !overlay || isExecutingPageTransitionRender) {
                 renderFn();
                 return;
             }
@@ -7898,9 +7899,11 @@
             overlay.setAttribute('aria-hidden', 'false');
 
             setTimeout(() => {
+                isExecutingPageTransitionRender = true;
                 try {
                     renderFn();
                 } finally {
+                    isExecutingPageTransitionRender = false;
                     setTimeout(() => {
                         overlay.classList.remove('is-visible');
                         overlay.setAttribute('aria-hidden', 'true');
