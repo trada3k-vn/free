@@ -3338,8 +3338,23 @@
         }
 
         @keyframes homeTransitionSpin {
-            to {
+            100% {
                 transform: rotate(360deg);
+            }
+        }
+
+        @keyframes homeTransitionDash {
+            0% {
+                stroke-dasharray: 1, 150;
+                stroke-dashoffset: 0;
+            }
+            50% {
+                stroke-dasharray: 90, 150;
+                stroke-dashoffset: -35;
+            }
+            100% {
+                stroke-dasharray: 90, 150;
+                stroke-dashoffset: -124;
             }
         }
 
@@ -3350,12 +3365,12 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: rgba(15, 23, 42, 0.24);
-            backdrop-filter: blur(5px);
-            -webkit-backdrop-filter: blur(5px);
+            background: rgba(15, 23, 42, 0.28);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
             opacity: 0;
             pointer-events: none;
-            transition: opacity 200ms ease;
+            transition: opacity 220ms ease;
         }
 
         .home-transition-overlay.is-visible {
@@ -3364,20 +3379,30 @@
         }
 
         .home-transition-spinner {
-            width: 48px;
-            height: 48px;
-            border-radius: 9999px;
-            border: 4px solid rgba(255, 255, 255, 0.32);
-            border-top-color: #10b981;
-            box-shadow: 0 6px 24px rgba(15, 23, 42, 0.18);
-            animation: homeTransitionSpin 0.7s linear infinite;
+            width: 52px;
+            height: 52px;
+            animation: homeTransitionSpin 1.4s linear infinite;
+            filter: drop-shadow(0 4px 14px rgba(16, 185, 129, 0.28));
+        }
+
+        .home-transition-spinner-track {
+            stroke: rgba(255, 255, 255, 0.22);
+            stroke-width: 4;
+            fill: none;
+        }
+
+        .home-transition-spinner-arc {
+            stroke: #10b981;
+            stroke-width: 4;
+            stroke-linecap: round;
+            fill: none;
+            animation: homeTransitionDash 1.15s ease-in-out infinite;
         }
 
         @media (max-width: 640px) {
             .home-transition-spinner {
-                width: 42px;
-                height: 42px;
-                border-width: 3.5px;
+                width: 44px;
+                height: 44px;
             }
         }
 
@@ -3392,7 +3417,10 @@
 <body class="min-h-screen flex items-center justify-center p-1 sm:p-2 md:p-3 lg:p-4">
 
     <div id="homePageTransitionOverlay" class="home-transition-overlay" aria-hidden="true">
-        <div class="home-transition-spinner"></div>
+        <svg class="home-transition-spinner" viewBox="0 0 50 50" aria-hidden="true">
+            <circle class="home-transition-spinner-track" cx="25" cy="25" r="20"></circle>
+            <circle class="home-transition-spinner-arc" cx="25" cy="25" r="20"></circle>
+        </svg>
     </div>
 
     <!-- MODAL NHẬP MẬT KHẨU -->
@@ -7128,83 +7156,29 @@
         let pinUnlockLoaderCardEl = null;
         let pinUnlockLoaderTimer = null;
 
-        function ensurePinUnlockMiniCard() {
-            if (pinUnlockLoaderEl && pinUnlockLoaderEl.isConnected) {
-                return pinUnlockLoaderEl;
-            }
-
-            pinUnlockLoaderEl = document.createElement('div');
-            pinUnlockLoaderEl.id = 'pinUnlockLoader';
-            pinUnlockLoaderEl.className = 'hidden fixed inset-0 z-[130] flex items-center justify-center bg-slate-950/72 backdrop-blur-sm p-4 opacity-0 transition-opacity duration-200';
-            pinUnlockLoaderEl.setAttribute('aria-hidden', 'true');
-            pinUnlockLoaderEl.innerHTML = `
-                <div class="pin-unlock-loader-card relative flex items-center gap-2.5 rounded-full border border-white/12 bg-white/8 px-3.5 py-2.5 pr-4 text-left shadow-[0_22px_64px_rgba(0,0,0,0.38)] ring-1 ring-white/10 backdrop-blur-md transition-all duration-200 scale-95 translate-y-1">
-                    <div class="absolute inset-0 rounded-full bg-gradient-to-r from-emerald-400/10 via-transparent to-cyan-400/10"></div>
-                    <div class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-slate-950/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
-                        <div class="h-5 w-5 rounded-full border-[2.5px] border-white/15 border-t-emerald-400 animate-spin"></div>
-                    </div>
-                    <div class="relative min-w-0">
-                        <p class="text-[13px] font-black tracking-tight text-white">Đang mở khóa...</p>
-                        <p class="mt-0.5 text-[10.5px] font-medium leading-4 text-white/62">Vui lòng chờ một chút</p>
-                    </div>
-                </div>
-            `;
-
-            pinUnlockLoaderCardEl = pinUnlockLoaderEl.querySelector('.pin-unlock-loader-card');
-            document.body.appendChild(pinUnlockLoaderEl);
-            return pinUnlockLoaderEl;
-        }
-
         function showPinUnlockMiniCard() {
-            const loader = ensurePinUnlockMiniCard();
+            const overlay = document.getElementById('homePageTransitionOverlay');
+            if (!overlay) return;
             if (pinUnlockLoaderTimer) {
                 window.clearTimeout(pinUnlockLoaderTimer);
                 pinUnlockLoaderTimer = null;
             }
-
-            loader.classList.remove('hidden');
-            loader.setAttribute('aria-hidden', 'false');
-            requestAnimationFrame(() => {
-                loader.classList.remove('opacity-0');
-                loader.classList.add('opacity-100');
-                if (pinUnlockLoaderCardEl) {
-                    pinUnlockLoaderCardEl.classList.remove('scale-95', 'translate-y-2');
-                    pinUnlockLoaderCardEl.classList.remove('translate-y-1');
-                    pinUnlockLoaderCardEl.classList.add('scale-100', 'translate-y-0');
-                }
-            });
+            overlay.classList.add('is-visible');
+            overlay.setAttribute('aria-hidden', 'false');
         }
 
         function hidePinUnlockMiniCard() {
-            if (!pinUnlockLoaderEl || pinUnlockLoaderEl.classList.contains('hidden')) {
-                return;
-            }
-
-            pinUnlockLoaderEl.classList.remove('opacity-100');
-            pinUnlockLoaderEl.classList.add('opacity-0');
-            if (pinUnlockLoaderCardEl) {
-                pinUnlockLoaderCardEl.classList.remove('scale-100', 'translate-y-0');
-                pinUnlockLoaderCardEl.classList.add('scale-95', 'translate-y-1');
-            }
-
-            pinUnlockLoaderTimer = window.setTimeout(() => {
-                if (!pinUnlockLoaderEl) return;
-                pinUnlockLoaderEl.classList.add('hidden');
-                pinUnlockLoaderEl.setAttribute('aria-hidden', 'true');
-                pinUnlockLoaderTimer = null;
-            }, 210);
+            const overlay = document.getElementById('homePageTransitionOverlay');
+            if (!overlay) return;
+            overlay.classList.remove('is-visible');
+            overlay.setAttribute('aria-hidden', 'true');
+            pinUnlockLoaderTimer = null;
         }
 
         function scrollToTopAfterMobilePinUnlock(nextStep) {
-            showPinUnlockMiniCard();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            window.requestAnimationFrame(() => {
-                window.setTimeout(() => {
-                    if (typeof nextStep === 'function') nextStep();
-                    window.setTimeout(() => {
-                        hidePinUnlockMiniCard();
-                    }, 150);
-                }, 90);
+            runWithPageTransition(() => {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                if (typeof nextStep === 'function') nextStep();
             });
         }
 
@@ -7940,9 +7914,9 @@
                         overlay.classList.remove('is-visible');
                         overlay.setAttribute('aria-hidden', 'true');
                         isHomePageTransitioning = false;
-                    }, 180);
+                    }, 220);
                 }
-            }, 140);
+            }, 160);
         }
 
         function showPricingPage(options = {}) {
