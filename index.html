@@ -3336,10 +3336,64 @@
         .pricing-best-seller-badge {
             animation: bestSellerBadgePulse 1.6s ease-in-out infinite;
         }
+
+        @keyframes homeTransitionSpin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .home-transition-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(15, 23, 42, 0.24);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 200ms ease;
+        }
+
+        .home-transition-overlay.is-visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .home-transition-spinner {
+            width: 48px;
+            height: 48px;
+            border-radius: 9999px;
+            border: 4px solid rgba(255, 255, 255, 0.32);
+            border-top-color: #10b981;
+            box-shadow: 0 6px 24px rgba(15, 23, 42, 0.18);
+            animation: homeTransitionSpin 0.7s linear infinite;
+        }
+
+        @media (max-width: 640px) {
+            .home-transition-spinner {
+                width: 42px;
+                height: 42px;
+                border-width: 3.5px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .home-transition-overlay {
+                transition: none;
+            }
+        }
     </style>
 </head>
 
 <body class="min-h-screen flex items-center justify-center p-1 sm:p-2 md:p-3 lg:p-4">
+
+    <div id="homePageTransitionOverlay" class="home-transition-overlay" aria-hidden="true">
+        <div class="home-transition-spinner"></div>
+    </div>
 
     <!-- MODAL NHẬP MẬT KHẨU -->
     <div id="passwordModal"
@@ -7858,8 +7912,45 @@
             document.body.classList.toggle('view-studocu-inline', mode === 'studocu-inline');
         }
 
+        let isHomePageTransitioning = false;
+
+        function runWithPageTransition(renderFn, options = {}) {
+            if (typeof renderFn !== 'function') return;
+            const immediate = options && options.immediate === true;
+            const overlay = document.getElementById('homePageTransitionOverlay');
+            const prefersReducedMotion = typeof window !== 'undefined'
+                && typeof window.matchMedia === 'function'
+                && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            if (immediate || !overlay || prefersReducedMotion) {
+                renderFn();
+                return;
+            }
+            if (isHomePageTransitioning) return;
+
+            isHomePageTransitioning = true;
+            overlay.classList.add('is-visible');
+            overlay.setAttribute('aria-hidden', 'false');
+
+            setTimeout(() => {
+                try {
+                    renderFn();
+                } finally {
+                    setTimeout(() => {
+                        overlay.classList.remove('is-visible');
+                        overlay.setAttribute('aria-hidden', 'true');
+                        isHomePageTransitioning = false;
+                    }, 180);
+                }
+            }, 140);
+        }
+
         function showPricingPage(options = {}) {
-            const { syncHash = true } = options;
+            const { syncHash = true, immediate = false } = options;
+            if (!immediate && syncHash && currentView !== 'pricing') {
+                runWithPageTransition(() => showPricingPage({ ...options, immediate: true }));
+                return;
+            }
             cleanupStudocuInlineState();
             setVisualRouteMode('default');
             currentView = 'pricing';
@@ -8828,9 +8919,14 @@
             requestAnimationFrame(tryScroll);
         }
 
-        function showStudocuInlinePage() {
+        function showStudocuInlinePage(options = {}) {
+            const { immediate = false } = options;
             if (currentView === 'studocu-inline' && document.getElementById('studocuInlineForm')) {
                 scrollToStudocuInlineTool();
+                return;
+            }
+            if (!immediate && currentView !== 'studocu-inline') {
+                runWithPageTransition(() => showStudocuInlinePage({ ...options, immediate: true }));
                 return;
             }
 
@@ -9035,7 +9131,11 @@
         }
 
         async function showNetflixPage(options = {}) {
-            const { syncHash = true } = options;
+            const { syncHash = true, immediate = false } = options;
+            if (!immediate && syncHash && currentView !== 'netflix') {
+                runWithPageTransition(() => showNetflixPage({ ...options, immediate: true }));
+                return;
+            }
 
             cleanupStudocuInlineState();
             setVisualRouteMode('netflix');
@@ -9090,7 +9190,11 @@
         }
 
         function showFolders(options = {}) {
-            const { syncHash = true } = options;
+            const { syncHash = true, immediate = false } = options;
+            if (!immediate && syncHash && currentView !== 'home') {
+                runWithPageTransition(() => showFolders({ ...options, immediate: true }));
+                return;
+            }
             cleanupStudocuInlineState();
             setVisualRouteMode('default');
             currentView = 'home';
@@ -9473,8 +9577,13 @@
             if (pendingFolderIndex !== -1) actuallyOpenFolder(pendingFolderIndex);
         }
 
-        function actuallyOpenFolder(index) {
+        function actuallyOpenFolder(index, options = {}) {
+            const { immediate = false } = options;
             const folder = DATA[index];
+            if (!immediate && folder && !(folder.maintenance && !isAdmin())) {
+                runWithPageTransition(() => actuallyOpenFolder(index, { ...options, immediate: true }));
+                return;
+            }
             setVisualRouteMode('folder');
             currentView = 'folder';
 
