@@ -3437,8 +3437,10 @@
             <div class="relative px-4 pb-5 pt-2 text-center sm:px-5 sm:pb-5">
                 <div class="space-y-3">
                     <input type="password" id="modalPasswordInput"
+                        inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code"
                         class="w-full rounded-[1.05rem] border border-slate-200 bg-slate-50/90 px-4 py-3 text-center text-[1.28rem] font-black tracking-[0.36em] text-slate-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_24px_rgba(15,23,42,0.05)] outline-none transition-all placeholder:tracking-[0.36em] placeholder:text-slate-300 focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-100/80"
                         placeholder="• • • •" maxlength="4" oninput="checkModalAutoLogin()">
+                    <p id="modalLoginError" class="hidden rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-[13px] font-semibold text-red-600">Mật mã không đúng!</p>
                     <div class="flex items-start gap-2.5 rounded-[1rem] border border-emerald-100 bg-white/75 px-3.5 py-2.5 text-left shadow-[0_8px_22px_rgba(15,23,42,0.04)]">
                         <span class="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24"
@@ -3463,8 +3465,6 @@
                         class="w-full rounded-[1rem] border border-emerald-100 bg-white/75 py-2.5 text-[14px] font-black text-emerald-700 shadow-[0_8px_20px_rgba(15,23,42,0.035)] transition-all hover:border-emerald-200 hover:bg-emerald-50/70">
                         Mở Khóa
                     </button>
-
-                    <p id="modalLoginError" class="hidden rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600">Mật mã không đúng!</p>
                 </div>
             </div>
         </div>
@@ -7298,10 +7298,26 @@
             }
         }
 
+        function dismissPasswordModalKeyboard() {
+            const input = document.getElementById('modalPasswordInput');
+            if (input) {
+                input.setAttribute('readonly', 'readonly');
+                input.blur();
+                setTimeout(() => {
+                    input.removeAttribute('readonly');
+                }, 60);
+            }
+            const active = document.activeElement;
+            if (active && typeof active.blur === 'function' && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) {
+                active.blur();
+            }
+        }
+
         function openPasswordModal(index) {
             pendingFolderIndex = index;
             configurePasswordModalContent(pendingProtectedAction);
             modalLoginError.classList.add('hidden');
+            modalPasswordInput.removeAttribute('readonly');
             modalPasswordInput.value = '';
             modalPasswordInput.classList.remove('border-red-500', 'shake');
             passwordModal.classList.remove('hidden'); passwordModal.classList.add('flex');
@@ -7309,6 +7325,7 @@
         }
 
         function closePasswordModal() {
+            dismissPasswordModalKeyboard();
             passwordModal.classList.add('hidden'); passwordModal.classList.remove('flex');
             pendingFolderIndex = -1;
             pendingProtectedAction = '';
@@ -7324,6 +7341,7 @@
             if (hasPendingFolder || isPendingNetflixFreePackage || isPendingStudocuPrint) {
                 const correctPassword = GLOBAL_ACCESS_PASSWORD || '';
                 if (val === correctPassword) {
+                    dismissPasswordModalKeyboard();
                     setGlobalAccessVerifiedUntil();
                     const unlockedFolderIndex = pendingFolderIndex;
                     const wasStudocuPrint = isPendingStudocuPrint;
@@ -7345,6 +7363,7 @@
                         }
                     });
                 } else if (correctPassword && val.length >= correctPassword.length) {
+                    dismissPasswordModalKeyboard();
                     modalLoginError.classList.remove('hidden'); modalPasswordInput.classList.add('border-red-500', 'shake'); setTimeout(() => { modalPasswordInput.classList.remove('shake'); }, 500);
                 }
             }
@@ -7358,6 +7377,7 @@
             if (hasPendingFolder || isPendingNetflixFreePackage || isPendingStudocuPrint) {
                 const correctPassword = GLOBAL_ACCESS_PASSWORD || '';
                 if (val === correctPassword) {
+                    dismissPasswordModalKeyboard();
                     setGlobalAccessVerifiedUntil();
                     const unlockedFolderIndex = pendingFolderIndex;
                     const wasStudocuPrint = isPendingStudocuPrint;
@@ -7379,7 +7399,8 @@
                         }
                     });
                 } else {
-                    modalLoginError.classList.remove('hidden'); modalPasswordInput.classList.add('border-red-500', 'shake'); modalPasswordInput.value = ''; modalPasswordInput.focus(); setTimeout(() => { modalPasswordInput.classList.remove('shake'); }, 500);
+                    dismissPasswordModalKeyboard();
+                    modalLoginError.classList.remove('hidden'); modalPasswordInput.classList.add('border-red-500', 'shake'); modalPasswordInput.value = ''; setTimeout(() => { modalPasswordInput.classList.remove('shake'); }, 500);
                 }
             }
         }
