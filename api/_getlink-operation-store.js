@@ -616,8 +616,9 @@ function shapeOperationPayload(operation = {}) {
     return payload;
 }
 
-async function createSheetImportOperation(slots = [], scope = '') {
-    const state = createSheetImportState(slots);
+async function createSheetImportOperation(slots = [], scope = '', options = {}) {
+    const excludeCookies = Array.isArray(options && options.excludeCookies) ? options.excludeCookies : [];
+    const state = createSheetImportState(slots, { seenCookies: excludeCookies });
     return createGetlinkOperation({
         type: 'sheet_import',
         scope,

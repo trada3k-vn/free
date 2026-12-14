@@ -351,6 +351,7 @@ module.exports = {
     isTokenPermissionDenied,
     isLikelyDeadCookie,
     detectPlaybackOverCapacity,
+    callNfCheckerAccountInfo,
     callNetflixCreateAutoLoginToken,
     classifyNetflixTokenResult,
     requestNetflixToken,

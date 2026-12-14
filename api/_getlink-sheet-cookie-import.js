@@ -1,6 +1,8 @@
 const crypto = require('crypto');
+const { extractNetflixIdsFromCookie } = require('./_nf-store');
+const { callNfCheckerAccountInfo } = require('./_netflix-token-engine');
 const { sanitizeCookieRaw } = require('./_getlink-share-store');
-const { evaluateGetlinkCookie } = require('./_getlink-cookie-health');
+const { evaluateGetlinkCookie, decodeProfileEscapes } = require('./_getlink-cookie-health');
 const { readSheetAppsScriptUrl } = require('./_getlink-warning-config-store');
 const {
     resolveAppsScriptUrlOrThrow,
@@ -117,6 +119,77 @@ async function callGetlinkSheetScript(action, payload = {}, options = {}) {
         }
     );
     return response.data;
+}
+
+function normalizeCookieAccountEmail(rawEmail = '') {
+    const decoded = decodeProfileEscapes(String(rawEmail || '')).replace(/\\x40/gi, '@').trim().toLowerCase();
+    if (!decoded || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(decoded)) return '';
+    return decoded;
+}
+
+async function resolveEmailFromCookie(cookieRaw = '', providedEmail = '') {
+    const directEmail = normalizeCookieAccountEmail(providedEmail);
+    if (directEmail) return directEmail;
+
+    const finalCookie = sanitizeCookieRaw(cookieRaw);
+    if (!finalCookie) {
+        const error = new Error('O tai khoan dang de trong.');
+        error.httpStatus = 400;
+        throw error;
+    }
+
+    const evaluated = await evaluateGetlinkCookie(finalCookie);
+    const evaluatedEmail = normalizeCookieAccountEmail(evaluated && evaluated.accountInfo && evaluated.accountInfo.email);
+    if (evaluatedEmail) return evaluatedEmail;
+
+    const ids = extractNetflixIdsFromCookie(finalCookie);
+    if (!ids.netflixId) {
+        const error = new Error('Khong tim thay NetflixId hop le trong cookie.');
+        error.httpStatus = 400;
+        throw error;
+    }
+
+    const fallbackInfo = await callNfCheckerAccountInfo(ids.netflixId, ids.secureNetflixId || '');
+    const fallbackEmail = normalizeCookieAccountEmail(fallbackInfo && fallbackInfo.accountInfo && fallbackInfo.accountInfo.email);
+    if (fallbackEmail) return fallbackEmail;
+
+    const error = new Error('Khong lay duoc email tu cookie nay.');
+    error.httpStatus = 400;
+    throw error;
+}
+
+function normalizeDecrementByEmailResponse(response = {}, fallbackEmail = '') {
+    const email = normalizeCookieAccountEmail(response && response.email) || normalizeCookieAccountEmail(fallbackEmail);
+    const matchedCount = Math.max(0, Number(response && response.matchedCount || 0) || 0);
+    const updatedCount = Math.max(0, Number(response && response.updatedCount || 0) || 0);
+    const unchangedCount = Math.max(0, Number(response && response.unchangedCount || 0) || 0);
+    const rawRowNumber = Number(response && response.rowNumber);
+    const rowNumber = Number.isInteger(rawRowNumber) && rawRowNumber > 0 ? rawRowNumber : null;
+    return {
+        email,
+        matchedCount,
+        updatedCount,
+        unchangedCount,
+        rowNumber,
+        previousValue: String(response && response.previousValue !== undefined && response.previousValue !== null ? response.previousValue : '').trim(),
+        newValue: String(response && response.newValue !== undefined && response.newValue !== null ? response.newValue : '').trim(),
+        alreadyZero: response && response.alreadyZero === true,
+        skippedReason: String(response && response.skippedReason ? response.skippedReason : '').trim()
+    };
+}
+
+async function decrementGetlinkSheetByEmail(email = '', options = {}) {
+    const normalizedEmail = normalizeCookieAccountEmail(email);
+    if (!normalizedEmail) {
+        const error = new Error('Email khong hop le.');
+        error.httpStatus = 400;
+        throw error;
+    }
+
+    const response = await callGetlinkSheetScript('decrementByEmail', {
+        email: normalizedEmail
+    }, options);
+    return normalizeDecrementByEmailResponse(response, normalizedEmail);
 }
 
 async function listGetlinkSheetRows(options = {}) {
@@ -620,6 +693,10 @@ module.exports = {
     normalizeSheetUpdates,
     assertMaxStreamsUpdateSupport,
     updateGetlinkSheetRows,
+    normalizeCookieAccountEmail,
+    resolveEmailFromCookie,
+    normalizeDecrementByEmailResponse,
+    decrementGetlinkSheetByEmail,
     createSheetImportState,
     normalizeSheetImportState,
     runSheetImportChunk,

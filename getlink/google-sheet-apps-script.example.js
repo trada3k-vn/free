@@ -5,6 +5,8 @@ const SHEET_NAME = 'Sheet1';
   const VISIBLE_SCAN_BLOCK_SIZE = 500;
   const MAX_BLOCKS_PER_PULL = 10;
   const IMPORT_FLAG_COLUMN_INDEX = 10;
+  const MARK_COLUMN_NUMBER = 2;
+  const EMAIL_COLUMN_NUMBER = 16;
 
   function doGet(e) {
     try {
@@ -42,6 +44,11 @@ const SHEET_NAME = 'Sheet1';
 
       if (action === 'updateRows') {
         const result = updateRows(payload);
+        return jsonResponse({ success: true, ...result });
+      }
+
+      if (action === 'decrementByEmail') {
+        const result = decrementByEmail(payload);
         return jsonResponse({ success: true, ...result });
       }
 
@@ -89,6 +96,11 @@ const SHEET_NAME = 'Sheet1';
         return jsonResponse({ success: true, ...result });
       }
 
+      if (action === 'decrementByEmail') {
+        const result = decrementByEmail(payload);
+        return jsonResponse({ success: true, ...result });
+      }
+
       return jsonResponse({
         success: false,
         error: 'Unsupported action'
@@ -123,6 +135,7 @@ const SHEET_NAME = 'Sheet1';
       rowNumber: params.rowNumber,
       mark: params.mark,
       updates: params.updates,
+      email: params.email,
       debug: params.debug
     };
   }
@@ -227,6 +240,94 @@ const SHEET_NAME = 'Sheet1';
       }
     });
     return { markUpdatedCount, maxStreamsUpdatedCount };
+  }
+
+  function decrementByEmail(payload) {
+    const targetEmail = String((payload && payload.email) || '').trim().toLowerCase();
+    if (!targetEmail) {
+      throw new Error('Missing email');
+    }
+
+    const sheet = getSheet_();
+    const lastRow = sheet.getLastRow();
+    if (lastRow <= 0) {
+      return {
+        email: targetEmail,
+        matchedCount: 0,
+        updatedCount: 0,
+        unchangedCount: 0,
+        rowNumber: null,
+        previousValue: '',
+        newValue: '',
+        alreadyZero: false,
+        skippedReason: ''
+      };
+    }
+
+    const colPValues = sheet.getRange(1, EMAIL_COLUMN_NUMBER, lastRow, 1).getValues();
+    let matchedRowNumber = null;
+    for (let index = 0; index < lastRow; index += 1) {
+      const cellEmail = String((colPValues[index] && colPValues[index][0]) || '').trim().toLowerCase();
+      if (cellEmail === targetEmail) {
+        matchedRowNumber = index + 1;
+        break;
+      }
+    }
+
+    if (!matchedRowNumber) {
+      return {
+        email: targetEmail,
+        matchedCount: 0,
+        updatedCount: 0,
+        unchangedCount: 0,
+        rowNumber: null,
+        previousValue: '',
+        newValue: '',
+        alreadyZero: false,
+        skippedReason: ''
+      };
+    }
+
+    const rawMark = sheet.getRange(matchedRowNumber, MARK_COLUMN_NUMBER).getValue();
+    const rawText = String(rawMark !== undefined && rawMark !== null ? rawMark : '').trim();
+    let numericMark = null;
+    if (typeof rawMark === 'number' && Number.isFinite(rawMark)) {
+      numericMark = Math.trunc(rawMark);
+    } else if (/^-?\d+$/.test(rawText)) {
+      numericMark = parseInt(rawText, 10);
+    }
+
+    if (numericMark === null) {
+      return {
+        email: targetEmail,
+        matchedCount: 1,
+        updatedCount: 0,
+        unchangedCount: 0,
+        rowNumber: matchedRowNumber,
+        previousValue: rawText,
+        newValue: rawText,
+        alreadyZero: false,
+        skippedReason: 'non_numeric_mark'
+      };
+    }
+
+    const nextMark = numericMark <= 0 ? 0 : numericMark - 1;
+    const alreadyZero = numericMark === 0;
+    if (nextMark !== numericMark) {
+      sheet.getRange(matchedRowNumber, MARK_COLUMN_NUMBER).setValue(nextMark);
+    }
+
+    return {
+      email: targetEmail,
+      matchedCount: 1,
+      updatedCount: nextMark !== numericMark ? 1 : 0,
+      unchangedCount: nextMark === numericMark ? 1 : 0,
+      rowNumber: matchedRowNumber,
+      previousValue: String(numericMark),
+      newValue: String(nextMark),
+      alreadyZero,
+      skippedReason: ''
+    };
   }
 
   function getVisibleRowsBlock_(sheet, startRow, lastRow) {

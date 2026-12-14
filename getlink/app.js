@@ -285,16 +285,39 @@ let activeSheetCheckAbortController = null;
 let sheetCheckPageHiding = false;
 let toastTimer = null;
 let toastNode = null;
+let pendingSheetDecrementFallbackProceed = null;
+const checkedCookieEmailCache = new Map();
 const SHARE_COOKIE_SLOTS = [
-    { key: 'primary', label: 'Tài khoản chính', viewInputId: 'currentShareCookiePrimaryDisplay', viewStateId: 'currentShareCookiePrimaryState', viewCheckBtnId: 'viewCheckPrimaryCookieBtn', viewUseBtnId: 'viewUsePrimaryCookieBtn' },
-    { key: 'backup1', label: 'Tài khoản phụ 1', viewInputId: 'currentShareCookieBackup1Display', viewStateId: 'currentShareCookieBackup1State', viewCheckBtnId: 'viewCheckBackup1CookieBtn', viewUseBtnId: 'viewUseBackup1CookieBtn' },
-    { key: 'backup2', label: 'Tài khoản phụ 2', viewInputId: 'currentShareCookieBackup2Display', viewStateId: 'currentShareCookieBackup2State', viewCheckBtnId: 'viewCheckBackup2CookieBtn', viewUseBtnId: 'viewUseBackup2CookieBtn' }
+    { key: 'primary', label: 'Tài khoản chính', viewInputId: 'currentShareCookiePrimaryDisplay', viewStateId: 'currentShareCookiePrimaryState', viewCheckBtnId: 'viewCheckPrimaryCookieBtn', viewUseBtnId: 'viewUsePrimaryCookieBtn', viewDecrementBtnId: 'viewDecrementPrimaryCookieBtn' },
+    { key: 'backup1', label: 'Tài khoản phụ 1', viewInputId: 'currentShareCookieBackup1Display', viewStateId: 'currentShareCookieBackup1State', viewCheckBtnId: 'viewCheckBackup1CookieBtn', viewUseBtnId: 'viewUseBackup1CookieBtn', viewDecrementBtnId: 'viewDecrementBackup1CookieBtn' },
+    { key: 'backup2', label: 'Tài khoản phụ 2', viewInputId: 'currentShareCookieBackup2Display', viewStateId: 'currentShareCookieBackup2State', viewCheckBtnId: 'viewCheckBackup2CookieBtn', viewUseBtnId: 'viewUseBackup2CookieBtn', viewDecrementBtnId: 'viewDecrementBackup2CookieBtn' }
 ];
 const CREATED_SHARE_COOKIE_SLOTS = [
-    { key: 'primary', label: 'Tài khoản chính', viewInputId: 'creatorShareCookiePrimaryInput', viewStateId: 'creatorShareCookiePrimaryState', viewCheckBtnId: 'creatorCheckPrimaryCookieBtn', viewUseBtnId: 'creatorUsePrimaryCookieBtn' },
-    { key: 'backup1', label: 'Tài khoản phụ 1', viewInputId: 'creatorShareCookieBackup1Input', viewStateId: 'creatorShareCookieBackup1State', viewCheckBtnId: 'creatorCheckBackup1CookieBtn', viewUseBtnId: 'creatorUseBackup1CookieBtn' },
-    { key: 'backup2', label: 'Tài khoản phụ 2', viewInputId: 'creatorShareCookieBackup2Input', viewStateId: 'creatorShareCookieBackup2State', viewCheckBtnId: 'creatorCheckBackup2CookieBtn', viewUseBtnId: 'creatorUseBackup2CookieBtn' }
+    { key: 'primary', label: 'Tài khoản chính', viewInputId: 'creatorShareCookiePrimaryInput', viewStateId: 'creatorShareCookiePrimaryState', viewCheckBtnId: 'creatorCheckPrimaryCookieBtn', viewUseBtnId: 'creatorUsePrimaryCookieBtn', viewDecrementBtnId: 'creatorDecrementPrimaryCookieBtn' },
+    { key: 'backup1', label: 'Tài khoản phụ 1', viewInputId: 'creatorShareCookieBackup1Input', viewStateId: 'creatorShareCookieBackup1State', viewCheckBtnId: 'creatorCheckBackup1CookieBtn', viewUseBtnId: 'creatorUseBackup1CookieBtn', viewDecrementBtnId: 'creatorDecrementBackup1CookieBtn' },
+    { key: 'backup2', label: 'Tài khoản phụ 2', viewInputId: 'creatorShareCookieBackup2Input', viewStateId: 'creatorShareCookieBackup2State', viewCheckBtnId: 'creatorCheckBackup2CookieBtn', viewUseBtnId: 'creatorUseBackup2CookieBtn', viewDecrementBtnId: 'creatorDecrementBackup2CookieBtn' }
 ];
+
+function extractNormalizedEmailFromAccountInfo(accountInfo = null) {
+    const raw = String(accountInfo && accountInfo.email ? accountInfo.email : '')
+        .replace(/\\x40/gi, '@')
+        .trim()
+        .toLowerCase();
+    return raw && raw.includes('@') ? raw : '';
+}
+
+function rememberCheckedCookieEmail(cookieRaw = '', result = null) {
+    const key = normalizeCookie(cookieRaw);
+    const email = extractNormalizedEmailFromAccountInfo(result && result.accountInfo);
+    if (!key || !email) return;
+    checkedCookieEmailCache.set(key, email);
+}
+
+function getCachedCheckedCookieEmail(cookieRaw = '') {
+    const key = normalizeCookie(cookieRaw);
+    if (!key) return '';
+    return String(checkedCookieEmailCache.get(key) || '').trim();
+}
 const SHEET_IMPORT_SLOT_META = [
     { key: 'primary', label: 'Tài khoản chính' },
     { key: 'backup1', label: 'Tài khoản phụ 1' },
@@ -1898,22 +1921,40 @@ function renderCurrentShareSummary(share = null) {
 
     const expired = !!(share && (share.expired || isShareExpiredClient(share)));
     const status = String(share.status || 'active');
-    let statusLabel = 'Đang hoạt động';
-    if (status !== 'active') statusLabel = 'Đã khóa / Thu hồi';
-    else if (expired) statusLabel = 'Đã hết hạn';
+    let statusLabel = 'Hoạt động';
+    let statusClass = 'is-active';
+    if (status !== 'active') {
+        statusLabel = 'Đã khóa';
+        statusClass = 'is-revoked';
+    } else if (expired) {
+        statusLabel = 'Hết hạn';
+        statusClass = 'is-expired';
+    }
 
     const cookies = share.cookies || { primary: share.cookieRaw || '', backup1: '', backup2: '' };
-    const idInput = el('currentShareIdDisplay');
-    const statusInput = el('currentShareStatusDisplay');
+    const idNode = el('currentShareIdDisplay');
+    const statusNode = el('currentShareStatusDisplay');
     const expiryInput = el('currentShareExpiryInput');
-    const updatedInput = el('currentShareUpdatedDisplay');
+    const updatedNode = el('currentShareUpdatedDisplay');
     const urlInput = el('currentShareUrlDisplay');
     const desktopOnlyInput = el('currentShareDesktopOnlyInput');
     const automationInput = el('currentShareSheetAutomationDisabledInput');
-    if (idInput) idInput.value = String(share.id || '-');
-    if (statusInput) statusInput.value = statusLabel;
+    if (idNode) {
+        if ('value' in idNode) idNode.value = String(share.id || '-');
+        else idNode.textContent = String(share.id || '-');
+    }
+    if (statusNode) {
+        if ('value' in statusNode) statusNode.value = statusLabel;
+        else statusNode.textContent = statusLabel;
+        statusNode.classList.remove('is-active', 'is-expired', 'is-revoked');
+        statusNode.classList.add(statusClass);
+    }
     if (expiryInput) expiryInput.value = toDatetimeLocalFromIso(share.expiresAt);
-    if (updatedInput) updatedInput.value = formatDateTime(share.updatedAt);
+    if (updatedNode) {
+        const updatedText = formatDateTime(share.updatedAt);
+        if ('value' in updatedNode) updatedNode.value = updatedText;
+        else updatedNode.textContent = updatedText ? `Cập nhật: ${updatedText}` : '';
+    }
     if (urlInput) urlInput.value = String(share.shareUrl || '');
     if (desktopOnlyInput) desktopOnlyInput.checked = share.desktopOnly === true;
     if (automationInput) automationInput.checked = share.sheetAutomationDisabled === true;
@@ -2007,6 +2048,7 @@ async function runCookieChecksForShare(
         const apiResults = Array.isArray(data.results) ? data.results : [];
         results = apiResults.filter((item) => slotMap.has(item && item.slot));
         for (const result of results) {
+            rememberCheckedCookieEmail(normalized[result.slot] || '', result);
             setSlotState(result.slot, result.ok ? 'PASS' : 'FAIL', !!result.ok);
         }
     } catch (error) {
@@ -2262,7 +2304,7 @@ function openSheetImportAdvancedOptions(scope = 'current') {
     if (details) details.open = true;
 }
 
-async function importCookiesFromSheet(scope = 'current', requestedSlots = null) {
+async function importCookiesFromSheet(scope = 'current', requestedSlots = null, options = {}) {
     if (!isSheetAccessEnabled()) {
         const message = 'Truy cập Google Sheet đang được tắt trong admin.';
         const contextForState = getSheetImportContext(scope);
@@ -2284,6 +2326,11 @@ async function importCookiesFromSheet(scope = 'current', requestedSlots = null) 
     }
 
     const slots = getSelectedSheetImportSlots(scope, requestedSlots);
+    const excludeCookies = Array.from(new Set(
+        (Array.isArray(options && options.excludeCookies) ? options.excludeCookies : [])
+            .map((item) => normalizeCookie(item || ''))
+            .filter(Boolean)
+    ));
     openSheetImportAdvancedOptions(scope);
     sheetImportProgressTargetCounts[scope] = slots.length;
     clearSheetImportTiming(scope);
@@ -2307,7 +2354,8 @@ async function importCookiesFromSheet(scope = 'current', requestedSlots = null) 
     try {
         let data = await apiRequest('/api/getlink-admin/sheet-cookie-import', 'POST', {
             slots,
-            scope
+            scope,
+            ...(excludeCookies.length > 0 ? { excludeCookies } : {})
         });
         const operationKey = `sheet-import-${scope}`;
         let operationMeta = null;
@@ -5251,6 +5299,7 @@ function renderFixHistory(history = null) {
 }
 
 function renderGlobalFixHistory(history = globalFixHistory) {
+    const box = el('adminGlobalFixHistoryBox');
     const summary = el('adminGlobalFixHistorySummary');
     const list = el('adminGlobalFixHistoryList');
     const content = el('adminGlobalFixHistoryContent');
@@ -5258,10 +5307,11 @@ function renderGlobalFixHistory(history = globalFixHistory) {
     globalFixHistory = history;
 
     if (!adminAuthenticated) {
+        if (box) box.classList.add('is-collapsed');
         if (summary) summary.textContent = 'Bấm Xem lịch sử để tải dữ liệu.';
         if (list) list.innerHTML = '';
         if (content) content.classList.add('hidden');
-        if (toggle) toggle.textContent = 'Xem lịch sử';
+        if (toggle) toggle.textContent = 'Xem lịch sử tất cả link';
         return;
     }
 
@@ -5272,8 +5322,9 @@ function renderGlobalFixHistory(history = globalFixHistory) {
             ? `${renderFixHistoryStats(counts, counts.total)}<span>${linkCount} link có lịch sử sửa lỗi</span>`
             : 'Bấm Xem lịch sử để tải dữ liệu.';
     }
+    if (box) box.classList.toggle('is-collapsed', !globalFixHistoryExpanded);
     if (content) content.classList.toggle('hidden', !globalFixHistoryExpanded);
-    if (toggle) toggle.textContent = globalFixHistoryExpanded ? 'Thu gọn' : 'Xem lịch sử';
+    if (toggle) toggle.textContent = globalFixHistoryExpanded ? 'Thu gọn' : 'Xem lịch sử tất cả link';
     if (!list || !globalFixHistoryExpanded || !history) return;
 
     const items = Array.isArray(history.items) ? history.items : [];
@@ -5846,6 +5897,7 @@ async function adminCheckCookieSlot(slotKey) {
             cookies
         });
         const result = data.result || {};
+        rememberCheckedCookieEmail(cookies[slotKey] || '', result);
         setShareCookieSlotState(slotKey, result.ok ? 'PASS' : 'FAIL', !!result.ok);
         renderCookieCheckCards([result]);
         setAdminCookieInfoState(`Đã check ${slot.label.toLowerCase()}.`, result.ok ? 'success' : 'warning');
@@ -5896,6 +5948,7 @@ async function creatorCheckCookieSlot(slotKey) {
             cookies
         });
         const result = data.result || {};
+        rememberCheckedCookieEmail(cookies[slotKey] || '', result);
         setCreatedShareCookieSlotState(slotKey, result.ok ? 'PASS' : 'FAIL', !!result.ok);
         renderCreatorCookieCheckCards([result]);
         setCreatorCookieInfoState(`Đã check ${slot.label.toLowerCase()}.`, result.ok ? 'success' : 'warning');
@@ -5978,6 +6031,113 @@ async function createDesktopLinkFromCookieSlot(slotKey, slotConfigs, options = {
     } finally {
         setButtonBusy(button, false);
     }
+}
+
+function collectSlotExcludeCookies(cookies = {}, primaryCookie = '') {
+    const rawList = [
+        primaryCookie,
+        cookies && cookies.primary,
+        cookies && cookies.backup1,
+        cookies && cookies.backup2
+    ];
+    return Array.from(new Set(rawList.map((item) => normalizeCookie(item || '')).filter(Boolean)));
+}
+
+function closeSheetDecrementFallbackModal() {
+    const modal = el('sheetDecrementFallbackModal');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.setAttribute('aria-hidden', 'true');
+    }
+    pendingSheetDecrementFallbackProceed = null;
+}
+
+function openSheetDecrementFallbackModal(reason = '', onProceed = null) {
+    const modal = el('sheetDecrementFallbackModal');
+    const reasonNode = el('sheetDecrementFallbackReason');
+    if (reasonNode) {
+        reasonNode.textContent = String(reason || 'Không thể trừ -1 cột B trên Google Sheet.').trim();
+    }
+    pendingSheetDecrementFallbackProceed = typeof onProceed === 'function' ? onProceed : null;
+    if (modal) {
+        modal.classList.remove('hidden');
+        modal.setAttribute('aria-hidden', 'false');
+    }
+}
+
+async function decrementSheetByCookieSlot(slotKey, slotConfigs, options = {}) {
+    const slot = slotConfigs.find((item) => item.key === slotKey);
+    if (!slot) return false;
+
+    const scope = options.created ? 'create' : 'current';
+    const cookies = options.created
+        ? getCreatedShareEditableCookies()
+        : getShareCookiesForCurrentMode();
+    const cookieRaw = normalizeCookie(cookies[slotKey] || '');
+    const setInfoState = options.created ? setCreatorCookieInfoState : setAdminCookieInfoState;
+    const button = el(slot.viewDecrementBtnId);
+    const excludeCookies = collectSlotExcludeCookies(cookies, cookieRaw);
+
+    if (!cookieRaw) {
+        const msg = 'Ô tài khoản đang để trống, không thể trừ cột B trên Sheet.';
+        setInfoState(msg, 'warning');
+        openSheetDecrementFallbackModal(msg, () => importCookiesFromSheet(scope, [slotKey], { excludeCookies }));
+        return false;
+    }
+
+    const cachedEmail = getCachedCheckedCookieEmail(cookieRaw);
+    setButtonBusy(button, true, 'Đang trừ...');
+    setInfoState(
+        cachedEmail
+            ? `Đang tìm ${cachedEmail} ở cột P và trừ -1 cột B...`
+            : `Đang lấy email của ${slot.label.toLowerCase()} và trừ -1 cột B trên Sheet...`,
+        'loading'
+    );
+
+    let shouldAutoImport = false;
+    try {
+        const data = await apiRequest('/api/getlink-admin/sheet-decrement-by-email', 'POST', {
+            cookieStr: cookieRaw,
+            email: cachedEmail
+        });
+        const email = String(data && data.email || cachedEmail || '').trim();
+        if (email) checkedCookieEmailCache.set(cookieRaw, email);
+
+        if (!data || Number(data.matchedCount || 0) <= 0) {
+            const msg = `Không tìm thấy email ${email || '(không rõ)'} ở cột P trên Sheet.`;
+            setInfoState(msg, 'warning');
+            openSheetDecrementFallbackModal(msg, () => importCookiesFromSheet(scope, [slotKey], { excludeCookies }));
+            return false;
+        }
+
+        if (data.skippedReason === 'non_numeric_mark') {
+            const prevLabel = data.previousValue || 'trống';
+            const msg = `Dòng ${data.rowNumber} (${email}) có cột B = "${prevLabel}" không phải số nên không trừ được.`;
+            setInfoState(msg, 'warning');
+            openSheetDecrementFallbackModal(msg, () => importCookiesFromSheet(scope, [slotKey], { excludeCookies }));
+            return false;
+        }
+
+        const msg = data.alreadyZero
+            ? `Email ${email} (dòng ${data.rowNumber}) cột B đang là 0 nên giữ nguyên 0. Đang nhập cookie mới...`
+            : `Đã -1 cột B cho ${email} (dòng ${data.rowNumber}: ${data.previousValue} → ${data.newValue}). Đang nhập cookie mới...`;
+        setInfoState(msg, 'success');
+        showToast(msg, 'ok');
+        shouldAutoImport = true;
+    } catch (error) {
+        const message = error && error.message ? error.message : 'Không trừ được cột B trên Sheet.';
+        setInfoState(message, 'error');
+        openSheetDecrementFallbackModal(message, () => importCookiesFromSheet(scope, [slotKey], { excludeCookies }));
+        return false;
+    } finally {
+        setButtonBusy(button, false);
+    }
+
+    if (shouldAutoImport) {
+        await importCookiesFromSheet(scope, [slotKey], { excludeCookies });
+        return true;
+    }
+    return false;
 }
 
 async function adminRotateId() {
@@ -6358,6 +6518,28 @@ function bindEvents() {
     const sheetCheckCloseBtn = el('sheetCheckCloseBtn');
     if (sheetCheckCloseBtn) sheetCheckCloseBtn.addEventListener('click', closeSheetCheckModal);
 
+    const sheetDecrementFallbackModal = el('sheetDecrementFallbackModal');
+    if (sheetDecrementFallbackModal) {
+        sheetDecrementFallbackModal.addEventListener('click', (event) => {
+            const target = event.target;
+            if (target instanceof HTMLElement && target.dataset.closeSheetDecrementFallback === '1') {
+                closeSheetDecrementFallbackModal();
+            }
+        });
+    }
+    const sheetDecrementFallbackCloseBtn = el('sheetDecrementFallbackCloseBtn');
+    if (sheetDecrementFallbackCloseBtn) sheetDecrementFallbackCloseBtn.addEventListener('click', closeSheetDecrementFallbackModal);
+    const sheetDecrementFallbackCancelBtn = el('sheetDecrementFallbackCancelBtn');
+    if (sheetDecrementFallbackCancelBtn) sheetDecrementFallbackCancelBtn.addEventListener('click', closeSheetDecrementFallbackModal);
+    const sheetDecrementFallbackProceedBtn = el('sheetDecrementFallbackProceedBtn');
+    if (sheetDecrementFallbackProceedBtn) {
+        sheetDecrementFallbackProceedBtn.addEventListener('click', async () => {
+            const proceed = pendingSheetDecrementFallbackProceed;
+            closeSheetDecrementFallbackModal();
+            if (typeof proceed === 'function') await proceed();
+        });
+    }
+
     document.querySelectorAll('.admin-settings-box input, .admin-settings-box textarea').forEach((input) => {
         input.addEventListener('input', () => {
             setAdminWarningConfigState('Noi dung da thay doi. Bam Luu noi dung de ap dung.', 'idle');
@@ -6470,11 +6652,25 @@ function bindEvents() {
         });
     }
 
+    const copyCurrentShareUrlBtn = el('copyCurrentShareUrlBtn');
+    if (copyCurrentShareUrlBtn) {
+        copyCurrentShareUrlBtn.addEventListener('click', async () => {
+            const url = String(el('currentShareUrlDisplay') && el('currentShareUrlDisplay').value || (currentAdminShare && currentAdminShare.shareUrl) || '').trim();
+            if (!url) {
+                showToast('Chưa có link để sao chép.', 'warn');
+                return;
+            }
+            await copyText(url, 'Đã sao chép link khách.');
+        });
+    }
+
     SHARE_COOKIE_SLOTS.forEach((slot) => {
         const viewCheckBtn = el(slot.viewCheckBtnId);
         if (viewCheckBtn) viewCheckBtn.addEventListener('click', () => adminCheckCookieSlot(slot.key));
         const viewUseBtn = el(slot.viewUseBtnId);
         if (viewUseBtn) viewUseBtn.addEventListener('click', () => createDesktopLinkFromCookieSlot(slot.key, SHARE_COOKIE_SLOTS));
+        const viewDecrementBtn = el(slot.viewDecrementBtnId);
+        if (viewDecrementBtn) viewDecrementBtn.addEventListener('click', () => decrementSheetByCookieSlot(slot.key, SHARE_COOKIE_SLOTS));
     });
 
     CREATED_SHARE_COOKIE_SLOTS.forEach((slot) => {
@@ -6482,6 +6678,8 @@ function bindEvents() {
         if (viewCheckBtn) viewCheckBtn.addEventListener('click', () => creatorCheckCookieSlot(slot.key));
         const viewUseBtn = el(slot.viewUseBtnId);
         if (viewUseBtn) viewUseBtn.addEventListener('click', () => createDesktopLinkFromCookieSlot(slot.key, CREATED_SHARE_COOKIE_SLOTS, { created: true }));
+        const viewDecrementBtn = el(slot.viewDecrementBtnId);
+        if (viewDecrementBtn) viewDecrementBtn.addEventListener('click', () => decrementSheetByCookieSlot(slot.key, CREATED_SHARE_COOKIE_SLOTS, { created: true }));
         const input = el(slot.viewInputId);
         if (input) {
             input.addEventListener('keydown', (event) => {

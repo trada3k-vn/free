@@ -4,6 +4,8 @@ const {
     getSheetCheckUpdate,
     normalizeSheetUpdates,
     assertMaxStreamsUpdateSupport,
+    normalizeCookieAccountEmail,
+    normalizeDecrementByEmailResponse,
     createSheetImportState,
     normalizeSheetImportState,
     buildSheetImportResult
@@ -89,4 +91,62 @@ test('sheet check operation exposes compact progress counters', () => {
     assert.equal(payload.updatedCount, 3);
     assert.equal(payload.checkedCount, 11);
     assert.equal(payload.debug.cookieChecks, 11);
+});
+
+test('normalizeCookieAccountEmail decodes escaped @ and trims/lowercases', () => {
+    assert.equal(normalizeCookieAccountEmail('  Test.User\\x40Example.COM '), 'test.user@example.com');
+    assert.equal(normalizeCookieAccountEmail('valid@gmail.com'), 'valid@gmail.com');
+    assert.equal(normalizeCookieAccountEmail('not-an-email'), '');
+    assert.equal(normalizeCookieAccountEmail(''), '');
+});
+
+test('normalizeDecrementByEmailResponse normalizes Apps Script decrement payloads', () => {
+    assert.deepEqual(normalizeDecrementByEmailResponse({
+        email: 'USER@Example.com',
+        matchedCount: 1,
+        updatedCount: 1,
+        unchangedCount: 0,
+        rowNumber: 15,
+        previousValue: 3,
+        newValue: 2,
+        alreadyZero: false,
+        skippedReason: ''
+    }), {
+        email: 'user@example.com',
+        matchedCount: 1,
+        updatedCount: 1,
+        unchangedCount: 0,
+        rowNumber: 15,
+        previousValue: '3',
+        newValue: '2',
+        alreadyZero: false,
+        skippedReason: ''
+    });
+
+    assert.deepEqual(normalizeDecrementByEmailResponse({
+        matchedCount: 1,
+        updatedCount: 0,
+        unchangedCount: 1,
+        rowNumber: 8,
+        previousValue: 0,
+        newValue: 0,
+        alreadyZero: true
+    }, 'zero@example.com'), {
+        email: 'zero@example.com',
+        matchedCount: 1,
+        updatedCount: 0,
+        unchangedCount: 1,
+        rowNumber: 8,
+        previousValue: '0',
+        newValue: '0',
+        alreadyZero: true,
+        skippedReason: ''
+    });
+});
+
+test('createSheetImportState preserves excluded seenCookies for deduplication', () => {
+    const state = createSheetImportState(['primary'], {
+        seenCookies: ['NetflixId=abc123; SecureNetflixId=xyz', '  NetflixId=abc123; SecureNetflixId=xyz  ', '']
+    });
+    assert.deepEqual(state.seenCookies, ['NetflixId=abc123; SecureNetflixId=xyz']);
 });

@@ -40,6 +40,10 @@ const {
     requestAppsScriptJsonWithRetry
 } = require('./_getlink-apps-script-client');
 const { getSheetImportConfig, getSheetCheckWindow } = require('./_getlink-sheet-config');
+const {
+    resolveEmailFromCookie,
+    decrementGetlinkSheetByEmail
+} = require('./_getlink-sheet-cookie-import');
 const { listSuccessfulFixHistory, listAllSuccessfulFixHistory, resetFixLimit, getFixLimitState } = require('./_getlink-fix-history-store');
 
 const FIREBASE_API_KEY = String(process.env.FIREBASE_API_KEY || 'AIzaSyAVV-3HxGFpT_eiAri1SGPWGwu3EL8On58').trim();
@@ -709,8 +713,32 @@ module.exports = async function (req, res) {
             }
             const body = parseBody(req.body);
             const slots = normalizeSheetSlots(body && body.slots);
-            const operation = await createSheetImportOperation(slots, String(body && body.scope ? body.scope : '').trim());
+            const excludeCookies = Array.from(new Set(
+                (Array.isArray(body && body.excludeCookies) ? body.excludeCookies : [])
+                    .map((item) => sanitizeCookieRaw(item || ''))
+                    .filter(Boolean)
+            )).slice(0, 10);
+            const operation = await createSheetImportOperation(
+                slots,
+                String(body && body.scope ? body.scope : '').trim(),
+                { excludeCookies }
+            );
             return res.status(200).json(shapeOperationPayload(operation));
+        }
+
+        if (pathname === '/api/getlink-admin/sheet-decrement-by-email' && req.method === 'POST') {
+            if (!(await isSheetAccessEnabled())) {
+                return res.status(403).json({ error: 'Truy cap Google Sheet dang duoc tat trong admin.' });
+            }
+            const body = parseBody(req.body);
+            const cookieStr = sanitizeCookieRaw(body && body.cookieStr ? body.cookieStr : '');
+            const providedEmail = String(body && body.email ? body.email : '').trim();
+            const email = await resolveEmailFromCookie(cookieStr, providedEmail);
+            const result = await decrementGetlinkSheetByEmail(email);
+            return res.status(200).json({
+                success: true,
+                ...result
+            });
         }
 
         if (pathname === '/api/getlink-admin/sheet-check' && req.method === 'POST') {
