@@ -2914,7 +2914,8 @@ function hideLookupLoadingOverlay() {
 
 async function apiRequest(path, method = 'GET', body, options = {}) {
     const requestPath = String(path || '').trim();
-    const isAdminRoute = /^\/api\/getlink-admin(?:\/|$)/.test(requestPath);
+    const isAdminRoute = /^\/api\/getlink-admin(?:\/|$)/.test(requestPath)
+        || (requestPath === '/api/getlink-shares' && String(method || 'GET').toUpperCase() === 'POST');
     async function sendRequest() {
         const headers = { 'Content-Type': 'application/json' };
         if (isAdminRoute && adminIdToken) {
