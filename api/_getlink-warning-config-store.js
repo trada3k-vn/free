@@ -1,4 +1,4 @@
-const https = require('https');
+const { firestoreRequest: httpRequest } = require('./_firestore-client');
 
 const FIREBASE_PROJECT_ID = 'trada3k-c402a';
 const FIREBASE_API_KEY = 'AIzaSyAVV-3HxGFpT_eiAri1SGPWGwu3EL8On58';
@@ -18,18 +18,7 @@ DEFAULT_WARNING_CONFIG.overloadFixCooldownEnabled = true;
 DEFAULT_WARNING_CONFIG.sheetAppsScriptUrl = '';
 DEFAULT_WARNING_CONFIG.showShareInternalNote = false;
 
-function httpRequest(options, body) {
-    return new Promise((resolve, reject) => {
-        const req = https.request(options, (res) => {
-            let data = '';
-            res.on('data', (chunk) => { data += chunk; });
-            res.on('end', () => resolve({ statusCode: res.statusCode || 0, body: data }));
-        });
-        req.on('error', reject);
-        if (body) req.write(body);
-        req.end();
-    });
-}
+// Transport handled by ./_firestore-client
 
 function firestoreDocPath(docPath) {
     return `/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/${docPath}?key=${FIREBASE_API_KEY}`;

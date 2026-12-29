@@ -1,5 +1,5 @@
-const https = require('https');
 const crypto = require('crypto');
+const { firestoreRequest: httpRequest } = require('./_firestore-client');
 
 const FIREBASE_PROJECT_ID = 'trada3k-c402a';
 const FIREBASE_API_KEY = 'AIzaSyAVV-3HxGFpT_eiAri1SGPWGwu3EL8On58';
@@ -8,18 +8,7 @@ const SHARE_COOKIE_SLOTS = ['primary', 'backup1', 'backup2'];
 const SHARE_ID_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const MAX_SHARE_NOTE_LENGTH = 1000;
 
-function httpRequest(options, body) {
-    return new Promise((resolve, reject) => {
-        const req = https.request(options, (res) => {
-            let data = '';
-            res.on('data', (chunk) => { data += chunk; });
-            res.on('end', () => resolve({ statusCode: res.statusCode || 0, body: data }));
-        });
-        req.on('error', reject);
-        if (body) req.write(body);
-        req.end();
-    });
-}
+// Transport handled by ./_firestore-client
 
 function firestoreDocPath(docPath) {
     return `/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/${docPath}?key=${FIREBASE_API_KEY}`;

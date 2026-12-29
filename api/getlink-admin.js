@@ -590,6 +590,11 @@ module.exports = async function (req, res) {
         if (pathname === '/api/getlink-admin/popup-warning-config' && req.method === 'GET') {
             const config = await readWarningConfig();
             const isAdminRequest = await isRequestFromAdmin(req);
+            if (!isAdminRequest) {
+                res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60');
+            } else {
+                res.setHeader('Cache-Control', 'no-store');
+            }
             return res.status(200).json({
                 success: true,
                 config: isAdminRequest ? config : {

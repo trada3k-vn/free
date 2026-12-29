@@ -1,16 +1,14 @@
-const https = require('https');
 const crypto = require('crypto');
+const { firestoreRequest } = require('./_firestore-client');
 
 const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'trada3k-c402a';
 const FIREBASE_API_KEY = process.env.FIREBASE_API_KEY || 'AIzaSyAVV-3HxGFpT_eiAri1SGPWGwu3EL8On58';
 const COLLECTION = 'settings/twofa_links/items';
 const ID_PATTERN = /^[A-Za-z0-9_-]{6,64}$/;
 
-function request(options, body) {
-    return new Promise((resolve, reject) => {
-        const req = https.request(options, (res) => { let data = ''; res.on('data', (c) => { data += c; }); res.on('end', () => resolve({ status: res.statusCode || 0, body: data })); });
-        req.on('error', reject); if (body) req.write(body); req.end();
-    });
+async function request(options, body) {
+    const res = await firestoreRequest(options, body);
+    return { status: res.statusCode || 0, body: res.body };
 }
 function endpoint(path) { return `/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/${path}?key=${FIREBASE_API_KEY}`; }
 function validId(id) { return ID_PATTERN.test(String(id || '').trim()); }

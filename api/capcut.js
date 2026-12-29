@@ -1,5 +1,6 @@
-const https = require('https');
 const crypto = require('crypto');
+const { firestoreRequest: httpRequest } = require('./_firestore-client');
+const { getOrSet: cacheGetOrSet, invalidateNamespace } = require('./_response-cache');
 const { parseBody } = require('./_nf-store');
 const { adminAuthConfig, checkRateLimit, applyCors, applySecurityHeaders } = require('./_security');
 const { resolveAppsScriptUrlOrThrow, requestAppsScriptJsonWithRetry } = require('./_getlink-apps-script-client');
@@ -21,18 +22,7 @@ const MAX_ADD_DAYS = 3650;
 const WARRANTY_COOLDOWN_MS = 5 * 60 * 1000;
 const assignmentLocks = new Map();
 
-function httpRequest(options, body = '') {
-    return new Promise((resolve, reject) => {
-        const req = https.request(options, (res) => {
-            let data = '';
-            res.on('data', (chunk) => { data += chunk; });
-            res.on('end', () => resolve({ statusCode: Number(res.statusCode || 0), body: data }));
-        });
-        req.on('error', reject);
-        if (body) req.write(body);
-        req.end();
-    });
-}
+// Transport handled by ./_firestore-client
 
 function firestorePath(docPath) {
     return `/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/${docPath}?key=${FIREBASE_API_KEY}`;
@@ -168,16 +158,20 @@ async function readLink(id) {
 
 async function saveLink(record) {
     await firestoreDoc(`${CAPCUT_COLLECTION}/${encodeURIComponent(record.id)}`, 'PATCH', mapRecord(record));
+    invalidateNamespace('capcut-links');
     return record;
 }
 
 async function readAllLinks() {
-    const documents = await firestoreList(CAPCUT_COLLECTION);
-    return documents.map((document) => {
-        const record = mapFields(document.fields || {});
-        if (!record.id && document.name) record.id = decodeURIComponent(String(document.name).split('/').pop());
-        return record;
-    }).filter((record) => record.id);
+    const { value } = await cacheGetOrSet('capcut-links', 'all', async () => {
+        const documents = await firestoreList(CAPCUT_COLLECTION);
+        return documents.map((document) => {
+            const record = mapFields(document.fields || {});
+            if (!record.id && document.name) record.id = decodeURIComponent(String(document.name).split('/').pop());
+            return record;
+        }).filter((record) => record.id);
+    }, 30 * 1000);
+    return value;
 }
 
 async function readConfig() {

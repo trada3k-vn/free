@@ -1,6 +1,6 @@
-const https = require('https');
 const crypto = require('crypto');
 const { AsyncLocalStorage } = require('async_hooks');
+const { firestoreRequest } = require('./_firestore-client');
 const authStorage = new AsyncLocalStorage();
 
 const PROJECT_ID = String(process.env.FIREBASE_PROJECT_ID || 'trada3k-c402a').trim();
@@ -22,17 +22,9 @@ function activeToken(token = '') { return String(token || authStorage.getStore()
 function runWithAuthToken(token, callback) { return authStorage.run(String(token || '').trim(), callback); }
 function request(options, body = '', authToken = '') {
     authToken = activeToken(authToken);
-    return new Promise((resolve, reject) => {
-        const req = https.request(options, (res) => {
-            let data = '';
-            res.on('data', (chunk) => { data += chunk; });
-            res.on('end', () => resolve({ statusCode: Number(res.statusCode || 0), body: data }));
-        });
-        req.on('error', reject);
-        if (authToken) req.setHeader('Authorization', `Bearer ${authToken}`);
-        if (body) req.write(body);
-        req.end();
-    });
+    const headers = { ...(options.headers || {}) };
+    if (authToken) headers.Authorization = `Bearer ${authToken}`;
+    return firestoreRequest({ ...options, headers }, body);
 }
 
 async function readDoc(collection, id, authToken = '') {

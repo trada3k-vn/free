@@ -1,4 +1,4 @@
-const https = require('https');
+const { firestoreRequest: httpRequest } = require('./_firestore-client');
 
 const FIREBASE_PROJECT_ID = 'trada3k-c402a';
 const FIREBASE_API_KEY = 'AIzaSyAVV-3HxGFpT_eiAri1SGPWGwu3EL8On58';
@@ -6,18 +6,7 @@ const POOL_DOC_PATH = 'settings/netflix_cookie_pool';
 const LEGACY_DOC_PATH = 'settings/netflix_server_cookie';
 const UI_STATUS_DOC_PATH = 'settings/netflix';
 
-function httpRequest(options, body) {
-    return new Promise((resolve, reject) => {
-        const req = https.request(options, (res) => {
-            let data = '';
-            res.on('data', (chunk) => { data += chunk; });
-            res.on('end', () => resolve({ statusCode: res.statusCode || 0, body: data }));
-        });
-        req.on('error', reject);
-        if (body) req.write(body);
-        req.end();
-    });
-}
+// Transport handled by ./_firestore-client
 
 function parseBody(rawBody) {
     if (!rawBody) return {};

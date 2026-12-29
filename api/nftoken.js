@@ -1,6 +1,6 @@
-const https = require('https');
 const fs = require('fs');
 const path = require('path');
+const { firestoreRequest: httpRequest } = require('./_firestore-client');
 const { requestNetflixToken } = require('./_netflix-token-engine');
 
 const FIREBASE_PROJECT_ID = 'trada3k-c402a';
@@ -17,18 +17,7 @@ let poolCache = {
 };
 let poolLoadPromise = null;
 
-function httpRequest(options, body) {
-    return new Promise((resolve, reject) => {
-        const req = https.request(options, (res) => {
-            let data = '';
-            res.on('data', (chunk) => { data += chunk; });
-            res.on('end', () => resolve({ statusCode: res.statusCode || 0, body: data }));
-        });
-        req.on('error', reject);
-        if (body) req.write(body);
-        req.end();
-    });
-}
+// Transport handled by ./_firestore-client
 
 function parseBody(rawBody) {
     if (!rawBody) return {};

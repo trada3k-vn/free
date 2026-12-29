@@ -1,3 +1,4 @@
+const { runWithFirestoreMetrics } = require('./_firestore-client');
 const nfCustomersHandler = require('./nf-customers');
 const nfCookiesHandler = require('./nf-cookies');
 const nfCookiesImportHandler = require('./nf-cookies/import');
@@ -24,8 +25,9 @@ function getRequestPath(req) {
 }
 
 module.exports = async function (req, res) {
-    try {
-        const requestPath = getRequestPath(req);
+    return runWithFirestoreMetrics(req, async () => {
+        try {
+            const requestPath = getRequestPath(req);
 
         if (requestPath === '/api/getlink-shares' || requestPath.startsWith('/api/getlink-shares/')) {
             return getlinkSharesHandler(req, res);
@@ -98,4 +100,5 @@ module.exports = async function (req, res) {
     } catch (error) {
         return res.status(500).json({ error: error && error.message ? error.message : 'Internal server error' });
     }
+    });
 };

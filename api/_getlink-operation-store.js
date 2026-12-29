@@ -1,5 +1,5 @@
-const https = require('https');
 const crypto = require('crypto');
+const { firestoreRequest: httpRequest } = require('./_firestore-client');
 const {
     SHARE_COOKIE_SLOTS,
     readShareById,
@@ -25,18 +25,7 @@ const COOKIE_SLOT_WRITE_RETRIES = 2;
 const OPERATION_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const ACTIVE_OPERATION_STALE_MS = Math.max(60 * 1000, Number(process.env.GETLINK_ACTIVE_OPERATION_STALE_MS || 15 * 60 * 1000));
 
-function httpRequest(options, body) {
-    return new Promise((resolve, reject) => {
-        const req = https.request(options, (res) => {
-            let data = '';
-            res.on('data', (chunk) => { data += chunk; });
-            res.on('end', () => resolve({ statusCode: res.statusCode || 0, body: data }));
-        });
-        req.on('error', reject);
-        if (body) req.write(body);
-        req.end();
-    });
-}
+// Transport handled by ./_firestore-client
 
 function firestoreDocPath(docPath) {
     return `/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/${docPath}?key=${FIREBASE_API_KEY}`;

@@ -1,5 +1,5 @@
 
-const https = require('https');
+const { firestoreRequest: httpRequest } = require('./_firestore-client');
 const {
     callNetflixCreateAutoLoginToken: callNetflixCreateAutoLoginTokenShared,
     isLikelyDeadCookie: isLikelyDeadCookieShared,
@@ -21,18 +21,7 @@ const STORAGE_VERSION_V2 = 2;
 let storageVersionCache = null;
 let ensureStoragePromise = null;
 
-function httpRequest(options, body) {
-    return new Promise((resolve, reject) => {
-        const req = https.request(options, (res) => {
-            let data = '';
-            res.on('data', (chunk) => { data += chunk; });
-            res.on('end', () => resolve({ statusCode: res.statusCode || 0, body: data }));
-        });
-        req.on('error', reject);
-        if (body) req.write(body);
-        req.end();
-    });
-}
+// Transport handled by ./_firestore-client
 
 function parseBody(rawBody) {
     if (!rawBody) return {};
