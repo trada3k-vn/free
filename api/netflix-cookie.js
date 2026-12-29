@@ -1,4 +1,5 @@
 const { firestoreRequest: httpRequest } = require('./_firestore-client');
+const { verifyFirebaseAdminRequest } = require('./_security');
 
 const FIREBASE_PROJECT_ID = 'trada3k-c402a';
 const FIREBASE_API_KEY = 'AIzaSyAVV-3HxGFpT_eiAri1SGPWGwu3EL8On58';
@@ -218,6 +219,11 @@ module.exports = async function (req, res) {
         return res.status(410).json({
             error: 'Netflix LIVE/DIE status API has been disabled to optimize Firestore reads.'
         });
+    }
+
+    const adminUser = await verifyFirebaseAdminRequest(req);
+    if (!adminUser) {
+        return res.status(401).json({ error: 'Cần đăng nhập admin.' });
     }
 
     try {

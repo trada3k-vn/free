@@ -32,6 +32,11 @@
       "dest": "/capcut/index.html"
     },
     {
+      "src": "^/nf(?:/index\\.html)?/?$",
+      "status": 410,
+      "dest": "/410.html"
+    },
+    {
       "src": "/api/(.*)",
       "dest": "/api/index.js"
     },

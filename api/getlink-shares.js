@@ -23,7 +23,7 @@ const {
     isFixModeEnabled
 } = require('./_getlink-warning-config-store');
 const { normalizeFixMode, recordSuccessfulFix, assertFixLimitAllowed } = require('./_getlink-fix-history-store');
-const { checkRateLimit } = require('./_security');
+const { checkRateLimit, verifyFirebaseAdminRequest } = require('./_security');
 
 // Coalesce identical health checks that arrive together (double click/multiple
 // tabs). This is deliberately in-memory only: no stale share or cookie data is
@@ -220,6 +220,10 @@ module.exports = async function (req, res) {
         const pathname = String((req.url || '').split('?')[0] || '').trim();
 
         if (req.method === 'POST' && pathname === '/api/getlink-shares') {
+            const adminUser = await verifyFirebaseAdminRequest(req);
+            if (!adminUser) {
+                return res.status(401).json({ error: 'Cần đăng nhập admin để tạo link share.' });
+            }
             const body = parseBody(req.body);
             const expiresAt = body.expiresAt !== undefined ? normalizeExpiryInput(body.expiresAt) : '';
             const created = await createShare(

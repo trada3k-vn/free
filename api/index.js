@@ -51,35 +51,20 @@ module.exports = async function (req, res) {
             return capcutHandler(req, res);
         }
 
-        if (requestPath === '/api/nf-cookies/import') {
-            return nfCookiesImportHandler(req, res);
-        }
-        if (requestPath === '/api/nf-cookies/check') {
-            return nfCookiesCheckHandler(req, res);
-        }
-        if (requestPath === '/api/nf-cookies') {
-            return nfCookiesHandler(req, res);
-        }
-        if (requestPath === '/api/nf-customers') {
-            return nfCustomersHandler(req, res);
-        }
-        if (requestPath === '/api/nf-customer-lookup') {
-            return nfCustomerLookupHandler(req, res);
-        }
-        if (requestPath === '/api/nf-generate-link') {
-            return nfGenerateLinkHandler(req, res);
-        }
-        if (requestPath === '/api/nf-support-overload-check') {
-            return nfSupportOverloadCheckHandler(req, res);
+        if (
+            requestPath === '/api/nf-cookies'
+            || requestPath.startsWith('/api/nf-cookies/')
+            || requestPath === '/api/nf-customers'
+            || requestPath === '/api/nf-customer-lookup'
+            || requestPath === '/api/nf-generate-link'
+            || requestPath === '/api/nf-support-overload-check'
+            || requestPath === '/api/nf-language-change-test'
+            || requestPath === '/api/nf-tv-activate'
+        ) {
+            return res.status(410).json({ error: 'NF module has been disabled.' });
         }
         if (requestPath === '/api/nf-cookie-to-link') {
             return nfCookieToLinkHandler(req, res);
-        }
-        if (requestPath === '/api/nf-language-change-test') {
-            return nfLanguageChangeTestHandler(req, res);
-        }
-        if (requestPath === '/api/nf-tv-activate') {
-            return nfTvActivateHandler(req, res);
         }
         if (requestPath === '/api/nftoken') {
             return nftokenHandler(req, res);

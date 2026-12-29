@@ -1,4 +1,6 @@
+const https = require('https');
 const crypto = require('crypto');
+const FIREBASE_API_KEY = String(process.env.FIREBASE_API_KEY || 'AIzaSyAVV-3HxGFpT_eiAri1SGPWGwu3EL8On58').trim();
 
 const SESSION_COOKIE_NAME = 'nf_admin_session';
 const SESSION_TTL_MS = Number(process.env.ADMIN_SESSION_TTL_MS || 1000 * 60 * 60 * 8);
@@ -190,6 +192,58 @@ function adminAuthConfig() {
     };
 }
 
+function getBearerToken(headers = {}) {
+    const raw = String(headers.authorization || headers.Authorization || '').trim();
+    if (!raw.toLowerCase().startsWith('bearer ')) return '';
+    return raw.slice(7).trim();
+}
+
+function lookupFirebaseEmail(idToken) {
+    return new Promise((resolve) => {
+        if (!idToken || !FIREBASE_API_KEY) return resolve('');
+        const body = JSON.stringify({ idToken });
+        const req = https.request({
+            hostname: 'identitytoolkit.googleapis.com',
+            port: 443,
+            path: `/v1/accounts:lookup?key=${encodeURIComponent(FIREBASE_API_KEY)}`,
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Content-Length': Buffer.byteLength(body)
+            }
+        }, (res) => {
+            let data = '';
+            res.on('data', (c) => { data += c; });
+            res.on('end', () => {
+                if (res.statusCode < 200 || res.statusCode >= 300) return resolve('');
+                try {
+                    const parsed = JSON.parse(data || '{}');
+                    const email = String(parsed.users && parsed.users[0] && parsed.users[0].email || '').trim().toLowerCase();
+                    resolve(email);
+                } catch (_e) {
+                    resolve('');
+                }
+            });
+        });
+        req.on('error', () => resolve(''));
+        req.write(body);
+        req.end();
+    });
+}
+
+async function verifyFirebaseAdminRequest(req) {
+    const headers = (req && req.headers) || {};
+    const sessionUser = getSessionUserFromHeaders(headers);
+    if (sessionUser && ADMIN_EMAILS.includes(String(sessionUser.email || '').toLowerCase())) {
+        return sessionUser;
+    }
+    const token = getBearerToken(headers);
+    if (!token) return null;
+    const email = await lookupFirebaseEmail(token);
+    if (!email || !ADMIN_EMAILS.includes(email)) return null;
+    return { email, role: 'admin' };
+}
+
 module.exports = {
     SESSION_COOKIE_NAME,
     issueAdminSession,
@@ -199,5 +253,6 @@ module.exports = {
     applyCors,
     applySecurityHeaders,
     checkRateLimit,
-    adminAuthConfig
+    adminAuthConfig,
+    verifyFirebaseAdminRequest
 };
